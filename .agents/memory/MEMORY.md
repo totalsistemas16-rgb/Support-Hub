@@ -1,0 +1,2 @@
+- [Helpdesk TI stack](helpdesk-stack.md) — SQLite (not PostgreSQL), Baileys WhatsApp, Wouter, pptxgenjs; key quirks for this project.
+- [Helpdesk artifact registration](helpdesk-artifact.md) — helpdesk frontend dir exists but is NOT a registered Replit artifact (id was path-style, not UUID); must start with `PORT=21622 BASE_PATH=/ pnpm --filter @workspace/helpdesk run dev`.

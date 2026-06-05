@@ -1,0 +1,285 @@
+MELHORIAS COMPLEMENTARES PARA O SUPORTHUB
+
+IMPORTANTE
+
+Implementar apenas como aditivo ao sistema atual.
+
+Não alterar funcionalidades existentes.
+
+Não remover recursos atuais.
+
+Não modificar fluxos já funcionando.
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+HISTÓRICO COMPLETO DA CONVERSA
+
+Permitir que atendentes visualizem toda a conversa desde a primeira mensagem recebida pelo sistema, antes mesmo da criação do chamado.
+
+Registrar:
+
+• Mensagens do cliente
+• Mensagens do bot
+• Perguntas automáticas
+• Respostas automáticas
+• Criação do chamado
+• Assunção do chamado
+• Mensagens dos atendentes
+• Alterações de status
+• Reaberturas
+• Encerramentos
+• Eventos do sistema
+
+Nenhuma informação deve ser perdida.
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+IDENTIFICAÇÃO AUTOMÁTICA DO ATENDENTE
+
+Toda mensagem enviada deve exibir automaticamente o nome do usuário logado.
+
+Exemplo:
+
+👤 *Adriano Silva:* Estou verificando sua solicitação.
+
+Não permitir edição manual do nome.
+
+Sempre utilizar o usuário autenticado.
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+IDENTIFICAÇÃO DO NOME DO CLIENTE
+
+Aplicar na opção:
+
+1️⃣ PARA ABRIR CHAMADO
+
+O sistema deve tentar identificar automaticamente o nome do cliente através das integrações disponíveis.
+
+Caso identifique:
+
+Prosseguir normalmente.
+
+Caso não identifique:
+
+Perguntar:
+
+"Olá! Não consegui identificar seu nome. Por favor, informe seu nome completo para prosseguirmos com a abertura do chamado."
+
+Após resposta:
+
+• Salvar o nome.
+• Vincular ao chamado.
+• Utilizar o nome durante todo o atendimento.
+
+Não aceitar respostas vazias ou inválidas.
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+INATIVIDADE NO FLUXO DE ABERTURA
+
+Aplicar somente na opção:
+
+1️⃣ PARA ABRIR CHAMADO
+
+Após o bot enviar uma pergunta:
+
+• 2 minutos sem resposta → enviar lembrete.
+
+Mensagem:
+
+"Estamos aguardando sua resposta para continuar a abertura do chamado. Caso não haja retorno, esta solicitação será encerrada automaticamente em 3 minutos."
+
+• Mais 3 minutos sem resposta (total 5 minutos) → encerrar o fluxo.
+
+Mensagem:
+
+"Sua solicitação foi encerrada por inatividade. Caso ainda precise de suporte, basta iniciar um novo atendimento."
+
+Não aplicar em chamados já criados.
+
+Não aplicar quando houver atendente humano responsável.
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+REABERTURA AUTOMÁTICA
+
+Caso o cliente envie nova mensagem após encerramento por inatividade:
+
+• Reativar automaticamente o fluxo.
+• Registrar no histórico.
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+DETECÇÃO DE BOTS
+
+Não responder mensagens enviadas por:
+
+• ChatGPT
+• Gemini
+• Claude
+• Copilot
+• Bots internos
+• Webhooks automáticos
+
+Evitar loops automáticos entre sistemas.
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+PAPÉIS E PERMISSÕES PERSONALIZADAS
+
+Criar módulo:
+
+Configurações → Papéis e Permissões
+
+Permitir criar quantidade ilimitada de papéis.
+
+Exemplos:
+
+• Administrador
+• Gestor
+• Supervisor
+• Atendente N1
+• Atendente N2
+• Personalizado
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+CONTROLE DE ACESSO
+
+Permitir definir exatamente o que cada papel poderá acessar.
+
+Usuários
+
+• Criar
+• Editar
+• Excluir
+• Bloquear
+• Resetar senha
+
+Chamados
+
+• Visualizar
+• Criar
+• Editar
+• Assumir
+• Transferir
+• Encerrar
+• Reabrir
+• Excluir
+
+Conversas
+
+• Ver histórico completo
+• Ver mensagens internas
+• Adicionar notas internas
+
+Relatórios
+
+• Visualizar
+• Exportar PDF
+• Exportar Excel
+
+Configurações
+
+• Visualizar
+• Editar
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+CONTROLE POR SETOR
+
+Permitir restringir acesso por setor.
+
+Exemplos:
+
+• TI
+• RH
+• Financeiro
+• Compras
+
+Usuários visualizarão apenas os setores autorizados.
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+CONTROLE POR RESPONSABILIDADE
+
+Permitir definir:
+
+• Ver apenas meus chamados
+• Ver chamados da minha equipe
+• Ver chamados do meu setor
+• Ver todos os chamados
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+RESPOSTAS PRÉ-PRONTAS
+
+Criar módulo de respostas rápidas para atendentes.
+
+Permitir:
+
+• Pesquisar respostas
+• Selecionar resposta
+• Editar antes de enviar
+• Enviar com um clique
+
+Categorias:
+
+• Saudação
+• Atendimento
+• Suporte Técnico
+• Financeiro
+• Encerramento
+• Personalizadas
+
+Variáveis automáticas:
+
+{nome_cliente}
+{nome_atendente}
+{numero_chamado}
+{departamento}
+{data}
+{hora}
+
+Exemplo:
+
+"Olá {nome_cliente},
+meu nome é {nome_atendente} e vou assumir seu atendimento."
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+AUDITORIA
+
+Registrar todas as ações realizadas no sistema.
+
+Exemplos:
+
+• Alteração de status
+• Transferência de chamado
+• Alteração de permissões
+• Criação de usuário
+• Exclusão de registros
+
+Registrar:
+
+• Usuário
+• Ação
+• Data
+• Hora
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+REQUISITO FINAL
+
+Todas as melhorias devem ser implementadas como módulos complementares.
+
+Não alterar funcionalidades existentes.
+
+Não remover recursos atuais.
+
+Não modificar integrações.
+
+Não quebrar fluxos já funcionando.
+
+Apenas adicionar os recursos descritos acima ao sistema atual.

@@ -1,22 +1,29 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Helpdesk TI via WhatsApp
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: whatsapp
+    description: WhatsApp bot operations
+  - name: tickets
+    description: Ticket management
+  - name: settings
+    description: System settings (branches, departments, categories, messages)
+  - name: dashboard
+    description: Dashboard stats
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +31,511 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── WhatsApp ─────────────────────────────────────────────────────────────
+  /whatsapp/status:
+    get:
+      operationId: getWhatsappStatus
+      tags: [whatsapp]
+      summary: Get WhatsApp connection status and QR code
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappStatus"
+
+  /whatsapp/reconnect:
+    post:
+      operationId: reconnectWhatsapp
+      tags: [whatsapp]
+      summary: Force reconnect / regenerate QR code
+      responses:
+        "200":
+          description: Reconnecting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+
+  /whatsapp/disconnect:
+    post:
+      operationId: disconnectWhatsapp
+      tags: [whatsapp]
+      summary: Disconnect WhatsApp session
+      responses:
+        "200":
+          description: Disconnected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+
+  # ─── Tickets ──────────────────────────────────────────────────────────────
+  /tickets:
+    get:
+      operationId: listTickets
+      tags: [tickets]
+      summary: List all tickets with optional filters
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: branchId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: departmentId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of tickets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketListResponse"
+
+  /tickets/{id}:
+    get:
+      operationId: getTicket
+      tags: [tickets]
+      summary: Get a ticket with full message history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Ticket detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketDetail"
+        "404":
+          description: Not found
+
+  /tickets/{id}/status:
+    patch:
+      operationId: updateTicketStatus
+      tags: [tickets]
+      summary: Update ticket status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketStatusUpdate"
+      responses:
+        "200":
+          description: Updated ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+
+  /tickets/{id}/reply:
+    post:
+      operationId: replyToTicket
+      tags: [tickets]
+      summary: Send a WhatsApp message reply from admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminReplyInput"
+      responses:
+        "200":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+
+  /tickets/{id}/notes:
+    post:
+      operationId: addTicketNote
+      tags: [tickets]
+      summary: Add internal note to a ticket (not sent to client)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteInput"
+      responses:
+        "201":
+          description: Note added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  # ─── Dashboard ────────────────────────────────────────────────────────────
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/recent:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent ticket activity feed
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  # ─── Settings: Branches ───────────────────────────────────────────────────
+  /settings/branches:
+    get:
+      operationId: listBranches
+      tags: [settings]
+      summary: List all branches
+      responses:
+        "200":
+          description: Branches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Branch"
+    post:
+      operationId: createBranch
+      tags: [settings]
+      summary: Create a branch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BranchInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branch"
+
+  /settings/branches/{id}:
+    put:
+      operationId: updateBranch
+      tags: [settings]
+      summary: Update a branch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BranchInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branch"
+    delete:
+      operationId: deleteBranch
+      tags: [settings]
+      summary: Delete a branch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+
+  # ─── Settings: Departments ────────────────────────────────────────────────
+  /settings/departments:
+    get:
+      operationId: listDepartments
+      tags: [settings]
+      summary: List all departments
+      responses:
+        "200":
+          description: Departments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Department"
+    post:
+      operationId: createDepartment
+      tags: [settings]
+      summary: Create a department
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepartmentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Department"
+
+  /settings/departments/{id}:
+    put:
+      operationId: updateDepartment
+      tags: [settings]
+      summary: Update a department
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepartmentInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Department"
+    delete:
+      operationId: deleteDepartment
+      tags: [settings]
+      summary: Delete a department
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+
+  # ─── Settings: Categories ─────────────────────────────────────────────────
+  /settings/categories:
+    get:
+      operationId: listCategories
+      tags: [settings]
+      summary: List all categories
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+    post:
+      operationId: createCategory
+      tags: [settings]
+      summary: Create a category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+
+  /settings/categories/{id}:
+    put:
+      operationId: updateCategory
+      tags: [settings]
+      summary: Update a category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+    delete:
+      operationId: deleteCategory
+      tags: [settings]
+      summary: Delete a category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+
+  # ─── Settings: Auto Messages ───────────────────────────────────────────────
+  /settings/messages:
+    get:
+      operationId: listAutoMessages
+      tags: [settings]
+      summary: List all automatic message templates
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AutoMessage"
+    post:
+      operationId: createAutoMessage
+      tags: [settings]
+      summary: Create an auto message template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutoMessageInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutoMessage"
+
+  /settings/messages/{id}:
+    put:
+      operationId: updateAutoMessage
+      tags: [settings]
+      summary: Update an auto message template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutoMessageInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutoMessage"
+    delete:
+      operationId: deleteAutoMessage
+      tags: [settings]
+      summary: Delete an auto message
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +543,283 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ActionResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success, message]
+
+    WhatsappStatus:
+      type: object
+      properties:
+        connected:
+          type: boolean
+        status:
+          type: string
+          enum: [connected, disconnected, connecting, qr_ready]
+        qrCode:
+          type: ["string", "null"]
+        phoneNumber:
+          type: ["string", "null"]
+        profileName:
+          type: ["string", "null"]
+      required: [connected, status]
+
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: integer
+        ticketNumber:
+          type: string
+        whatsappPhone:
+          type: string
+        clientName:
+          type: ["string", "null"]
+        branchId:
+          type: ["integer", "null"]
+        branchName:
+          type: ["string", "null"]
+        departmentId:
+          type: ["integer", "null"]
+        departmentName:
+          type: ["string", "null"]
+        categoryId:
+          type: ["integer", "null"]
+        categoryName:
+          type: ["string", "null"]
+        description:
+          type: string
+        status:
+          type: string
+          enum: [open, in_progress, resolved, closed]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        lastMessageAt:
+          type: ["string", "null"]
+      required: [id, ticketNumber, whatsappPhone, description, status, createdAt, updatedAt]
+
+    TicketListResponse:
+      type: object
+      properties:
+        tickets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ticket"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [tickets, total, page, limit]
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        ticketId:
+          type: integer
+        direction:
+          type: string
+          enum: [inbound, outbound, internal]
+        type:
+          type: string
+          enum: [text, audio, image, video, document, note]
+        content:
+          type: string
+        mediaUrl:
+          type: ["string", "null"]
+        senderName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, ticketId, direction, type, content, createdAt]
+
+    TicketDetail:
+      type: object
+      properties:
+        ticket:
+          $ref: "#/components/schemas/Ticket"
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+      required: [ticket, messages]
+
+    TicketStatusUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [open, in_progress, resolved, closed]
+        note:
+          type: ["string", "null"]
+      required: [status]
+
+    AdminReplyInput:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    NoteInput:
+      type: object
+      properties:
+        content:
+          type: string
+      required: [content]
+
+    DashboardStats:
+      type: object
+      properties:
+        totalOpen:
+          type: integer
+        totalInProgress:
+          type: integer
+        totalResolved:
+          type: integer
+        totalClosed:
+          type: integer
+        totalToday:
+          type: integer
+        avgResolutionHours:
+          type: ["number", "null"]
+        byBranch:
+          type: array
+          items:
+            $ref: "#/components/schemas/CountByLabel"
+        byDepartment:
+          type: array
+          items:
+            $ref: "#/components/schemas/CountByLabel"
+        byCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CountByLabel"
+      required: [totalOpen, totalInProgress, totalResolved, totalClosed, totalToday, byBranch, byDepartment, byCategory]
+
+    CountByLabel:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
+      required: [label, count]
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        ticketId:
+          type: integer
+        ticketNumber:
+          type: string
+        clientName:
+          type: ["string", "null"]
+        whatsappPhone:
+          type: string
+        action:
+          type: string
+        detail:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, ticketId, ticketNumber, whatsappPhone, action, createdAt]
+
+    Branch:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        active:
+          type: boolean
+      required: [id, name, active]
+
+    BranchInput:
+      type: object
+      properties:
+        name:
+          type: string
+        active:
+          type: boolean
+      required: [name]
+
+    Department:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        active:
+          type: boolean
+      required: [id, name, active]
+
+    DepartmentInput:
+      type: object
+      properties:
+        name:
+          type: string
+        active:
+          type: boolean
+      required: [name]
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        active:
+          type: boolean
+      required: [id, name, active]
+
+    CategoryInput:
+      type: object
+      properties:
+        name:
+          type: string
+        active:
+          type: boolean
+      required: [name]
+
+    AutoMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        trigger:
+          type: string
+          enum: [welcome, ticket_opened, status_in_progress, status_resolved, status_closed, ask_branch, ask_department, ask_category, ask_description, thank_you]
+        content:
+          type: string
+        active:
+          type: boolean
+      required: [id, trigger, content, active]
+
+    AutoMessageInput:
+      type: object
+      properties:
+        trigger:
+          type: string
+          enum: [welcome, ticket_opened, status_in_progress, status_resolved, status_closed, ask_branch, ask_department, ask_category, ask_description, thank_you]
+        content:
+          type: string
+        active:
+          type: boolean
+      required: [trigger, content]

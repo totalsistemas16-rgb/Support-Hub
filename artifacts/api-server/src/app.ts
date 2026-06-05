@@ -3,6 +3,8 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { initDatabase } from "./lib/database";
+import { startWhatsApp } from "./lib/whatsapp";
 
 const app: Express = express();
 
@@ -30,5 +32,13 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
+
+// Initialize database synchronously
+initDatabase();
+
+// Start WhatsApp bot in background
+startWhatsApp().catch((err) => {
+  logger.error({ err }, "Failed to start WhatsApp on boot");
+});
 
 export default app;
