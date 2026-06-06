@@ -75,6 +75,7 @@
     "zod": "catalog:"
   },
   "dependencies": {
+    "@radix-ui/react-visually-hidden": "^1.2.4",
     "pptxgenjs": "^4.0.1"
   }
 }
