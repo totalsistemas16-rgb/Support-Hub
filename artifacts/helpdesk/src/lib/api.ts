@@ -33,6 +33,23 @@ export const API = {
   deleteUser: (id: number) => apiFetch(`/api/users/${id}`, { method: "DELETE" }),
 
   // Tickets
+  listTickets: (params?: {
+    status?: string; branchId?: number; departmentId?: number; categoryId?: number;
+    assignedTo?: number; search?: string; page?: number; limit?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.status) qs.set("status", params.status);
+    if (params?.branchId) qs.set("branchId", String(params.branchId));
+    if (params?.departmentId) qs.set("departmentId", String(params.departmentId));
+    if (params?.categoryId) qs.set("categoryId", String(params.categoryId));
+    if (params?.assignedTo) qs.set("assignedTo", String(params.assignedTo));
+    if (params?.search) qs.set("search", params.search);
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.limit) qs.set("limit", String(params.limit));
+    return apiFetch<{ tickets: Ticket[]; total: number; page: number; limit: number }>(
+      `/api/tickets${qs.toString() ? "?" + qs : ""}`
+    );
+  },
   assignTicket: (ticketId: number, userId: number | null) =>
     apiFetch(`/api/tickets/${ticketId}/assign`, { method: "POST", body: JSON.stringify({ userId }) }),
 
@@ -53,6 +70,11 @@ export const API = {
     apiFetch<CannedResponse>("/api/canned-responses", { method: "POST", body: JSON.stringify(data) }),
   updateCannedResponse: (id: number, data: Partial<{ category: string; title: string; content: string; active: boolean }>) =>
     apiFetch<CannedResponse>(`/api/canned-responses/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  duplicateCannedResponse: async (r: CannedResponse) =>
+    apiFetch<CannedResponse>("/api/canned-responses", {
+      method: "POST",
+      body: JSON.stringify({ category: r.category, title: `Cópia de ${r.title}`, content: r.content }),
+    }),
   deleteCannedResponse: (id: number) => apiFetch(`/api/canned-responses/${id}`, { method: "DELETE" }),
 
   // Roles
@@ -73,6 +95,11 @@ export const API = {
     if (params?.entity) qs.set("entity", params.entity);
     return apiFetch<AuditResult>(`/api/audit${qs.toString() ? "?" + qs : ""}`);
   },
+
+  // Settings
+  listBranches: () => apiFetch<Array<{ id: number; name: string; active: boolean }>>("/api/settings/branches"),
+  listDepartments: () => apiFetch<Array<{ id: number; name: string; active: boolean }>>("/api/settings/departments"),
+  listCategories: () => apiFetch<Array<{ id: number; name: string; active: boolean }>>("/api/settings/categories"),
 };
 
 export interface User {
@@ -84,6 +111,28 @@ export interface User {
   createdAt: string;
 }
 
+export interface Ticket {
+  id: number;
+  ticketNumber: string;
+  whatsappPhone: string;
+  clientName: string | null;
+  branchId: number | null;
+  branchName: string | null;
+  departmentId: number | null;
+  departmentName: string | null;
+  categoryId: number | null;
+  categoryName: string | null;
+  description: string;
+  status: string;
+  assignedTo: number | null;
+  assigneeName: string | null;
+  reopenCount: number;
+  firstResponseAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  lastMessageAt: string | null;
+}
+
 export interface DashboardStats {
   totalOpen: number;
   totalInProgress: number;
@@ -92,11 +141,15 @@ export interface DashboardStats {
   totalToday: number;
   totalAll: number;
   avgResolutionHours: number | null;
+  avgFirstResponseHours: number | null;
+  totalReopened: number;
+  totalTransfers: number;
   byBranch: Array<{ label: string; count: number }>;
   byDepartment: Array<{ label: string; count: number }>;
   byCategory: Array<{ label: string; count: number }>;
   byClient: Array<{ label: string; count: number }>;
   byAssignee: Array<{ label: string; count: number }>;
+  assigneeAvgResponse: Array<{ label: string; avgMinutes: number }>;
   last30days: Array<{ day: string; count: number }>;
   openByBranch: Array<{ label: string; count: number }>;
 }

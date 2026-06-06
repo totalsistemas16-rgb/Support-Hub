@@ -139,6 +139,8 @@ export function initDatabase() {
   const addCol = (sql: string) => { try { db.exec(sql); } catch { /* coluna já existe */ } };
   addCol("ALTER TABLE tickets ADD COLUMN assigned_to INTEGER REFERENCES users(id)");
   addCol("ALTER TABLE tickets ADD COLUMN assignee_name TEXT");
+  addCol("ALTER TABLE tickets ADD COLUMN first_response_at TEXT");
+  addCol("ALTER TABLE tickets ADD COLUMN reopen_count INTEGER NOT NULL DEFAULT 0");
 
   // Configurações persistentes
   db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('ticket_counter', '9')").run();

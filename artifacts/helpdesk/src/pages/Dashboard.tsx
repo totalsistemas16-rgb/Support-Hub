@@ -223,6 +223,8 @@ export default function Dashboard() {
     { label:"Fechados",      value:stats.totalClosed,     icon:XCircle,     color:"text-gray-500",   bg:"bg-gray-500/10" },
     { label:"Hoje",          value:stats.totalToday,      icon:TrendingUp,  color:"text-purple-500", bg:"bg-purple-500/10" },
     { label:"Total Geral",   value:stats.totalAll,        icon:Users,       color:"text-primary",    bg:"bg-primary/10" },
+    { label:"Reabertos",     value:stats.totalReopened ?? 0,   icon:TrendingUp,  color:"text-orange-500", bg:"bg-orange-500/10" },
+    { label:"Transferências",value:stats.totalTransfers ?? 0,  icon:Users,       color:"text-cyan-500",   bg:"bg-cyan-500/10" },
   ];
 
   return (
@@ -253,7 +255,7 @@ export default function Dashboard() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-4">
         {kpiCards.map(card => (
           <Card key={card.label}>
             <CardContent className="p-4">
@@ -267,16 +269,31 @@ export default function Dashboard() {
         ))}
       </div>
 
-      {/* Tempo médio */}
-      {stats.avgResolutionHours !== null && (
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <Clock className="h-5 w-5 text-muted-foreground" />
-            <span className="font-semibold">{stats.avgResolutionHours.toFixed(1)}h</span>
-            <span className="text-sm text-muted-foreground">tempo médio de resolução</span>
-          </CardContent>
-        </Card>
-      )}
+      {/* Tempos médios */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {stats.avgResolutionHours !== null && (
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <Clock className="h-5 w-5 text-muted-foreground shrink-0" />
+              <div>
+                <span className="font-semibold">{stats.avgResolutionHours.toFixed(1)}h</span>
+                <span className="text-sm text-muted-foreground ml-1.5">tempo médio de resolução</span>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+        {(stats.avgFirstResponseHours ?? null) !== null && (
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <Clock className="h-5 w-5 text-amber-500 shrink-0" />
+              <div>
+                <span className="font-semibold text-amber-600">{((stats.avgFirstResponseHours ?? 0) * 60).toFixed(0)}min</span>
+                <span className="text-sm text-muted-foreground ml-1.5">tempo médio de 1ª resposta</span>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
 
       {/* Tabs de análise */}
       <Tabs defaultValue="filiais">

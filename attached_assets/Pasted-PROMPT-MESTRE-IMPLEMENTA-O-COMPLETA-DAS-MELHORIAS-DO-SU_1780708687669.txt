@@ -1,0 +1,389 @@
+PROMPT MESTRE – IMPLEMENTAÇÃO COMPLETA DAS MELHORIAS DO SUPORTHUB
+INSTRUÇÃO PRINCIPAL
+
+Você é um Arquiteto de Software Sênior, Tech Lead, Engenheiro Full Stack, DBA, Especialista em Sistemas de Atendimento e Especialista em Segurança.
+
+Sua missão é implementar todas as melhorias descritas neste documento no sistema SUPORTHUB.
+
+REGRA MAIS IMPORTANTE
+
+O objetivo não é preservar código antigo a qualquer custo.
+
+O objetivo é garantir que o sistema funcione corretamente após as melhorias.
+
+Portanto:
+
+É PERMITIDO
+Refatorar código existente.
+Corrigir problemas estruturais.
+Corrigir bugs encontrados.
+Melhorar arquitetura.
+Melhorar banco de dados.
+Reorganizar serviços.
+Criar novas tabelas.
+Criar novas APIs.
+Criar novos módulos.
+Melhorar performance.
+Melhorar segurança.
+Ajustar fluxos quando necessário.
+Substituir implementações antigas por implementações mais robustas.
+É PROIBIDO
+Remover funcionalidades úteis existentes.
+Perder dados existentes.
+Quebrar integrações existentes.
+Quebrar fluxos de negócio.
+Quebrar atendimento já funcional.
+Perder histórico.
+Remover recursos utilizados pelos usuários.
+REGRA DE OURO
+
+Se alguma parte da estrutura atual impedir a implementação correta das melhorias, você DEVE corrigir ou substituir essa estrutura, desde que mantenha o comportamento funcional esperado do sistema.
+
+A prioridade é:
+
+Sistema funcionando.
+Melhorias funcionando.
+Integridade dos dados.
+Compatibilidade dos processos.
+Qualidade da arquitetura.
+FASE 1 – AUDITORIA COMPLETA DO PROJETO
+
+Antes de implementar qualquer coisa:
+
+Ler todos os arquivos do projeto.
+Mapear estrutura completa.
+Identificar frontend.
+Identificar backend.
+Identificar banco de dados.
+Identificar ORM.
+Identificar autenticação.
+Identificar autorização.
+Identificar sistema de chamados.
+Identificar sistema de mensagens.
+Identificar integrações.
+Identificar filas.
+Identificar webhooks.
+Identificar eventos.
+Identificar gargalos.
+Identificar código duplicado.
+Identificar pontos frágeis.
+
+Gerar relatório técnico antes da implementação.
+
+HISTÓRICO COMPLETO DE CONVERSAÇÃO
+OBJETIVO
+
+Registrar toda interação ocorrida desde a primeira mensagem recebida pelo sistema.
+
+O histórico deve sobreviver a:
+
+Transferências
+Reaberturas
+Encerramentos
+Mudanças de setor
+Mudanças de atendente
+Atualizações do sistema
+REGISTRAR
+
+Mensagens do cliente
+
+Mensagens do bot
+
+Perguntas automáticas
+
+Respostas automáticas
+
+Escolhas de menu
+
+Criação do chamado
+
+Assumir chamado
+
+Transferências
+
+Notas internas
+
+Mensagens de atendentes
+
+Mudanças de status
+
+Reaberturas
+
+Encerramentos
+
+Eventos do sistema
+
+Logs relevantes
+
+Falhas
+
+Webhooks
+
+Integrações
+
+REQUISITOS
+
+Histórico pesquisável.
+
+Histórico paginado.
+
+Histórico cronológico.
+
+Histórico exportável.
+
+Nenhuma informação pode desaparecer.
+
+IDENTIFICAÇÃO AUTOMÁTICA DO ATENDENTE
+
+Toda mensagem enviada internamente deve utilizar automaticamente:
+
+👤 Nome do Atendente
+
+Obtido diretamente da autenticação.
+
+Nunca permitir edição manual.
+
+Registrar:
+
+ID do usuário
+Nome
+Data
+Hora
+IP
+IDENTIFICAÇÃO AUTOMÁTICA DO CLIENTE
+
+Aplicar apenas na opção:
+
+1️⃣ Abrir Chamado
+
+Fluxo:
+
+Tentar identificar automaticamente através das integrações disponíveis.
+
+Caso encontre:
+
+Continuar normalmente.
+
+Caso não encontre:
+
+Perguntar:
+
+"Olá! Não consegui identificar seu nome. Por favor, informe seu nome completo para prosseguirmos com a abertura do chamado."
+
+Validações:
+
+Não vazio
+Não nulo
+Não undefined
+Não apenas números
+Não apenas caracteres especiais
+Mínimo 3 caracteres
+
+Salvar permanentemente.
+
+CONTROLE DE INATIVIDADE
+
+Aplicação exclusiva:
+
+Fluxo de abertura de chamado.
+
+Não aplicar:
+
+Chamado criado
+Atendimento humano
+Chamado assumido
+
+Fluxo:
+
+2 minutos sem resposta:
+
+Enviar lembrete.
+
+5 minutos sem resposta:
+
+Encerrar fluxo.
+
+Registrar evento.
+
+REABERTURA AUTOMÁTICA
+
+Quando cliente responder após encerramento por inatividade:
+
+Reabrir automaticamente.
+Restaurar contexto.
+Restaurar etapa.
+Registrar auditoria.
+DETECÇÃO DE BOTS
+
+Implementar camada inteligente de proteção.
+
+Ignorar mensagens provenientes de:
+
+ChatGPT
+Gemini
+Claude
+Copilot
+Bots internos
+Webhooks automatizados
+
+Evitar loops.
+
+Registrar eventos.
+
+PAPÉIS E PERMISSÕES
+
+Criar sistema completo de RBAC.
+
+Permitir papéis ilimitados.
+
+Permitir permissões granulares.
+
+Permitir herança de permissões.
+
+Permitir múltiplos papéis por usuário.
+
+CONTROLE DE ACESSO
+
+Permissões independentes para:
+
+Usuários
+
+Chamados
+
+Conversas
+
+Relatórios
+
+Configurações
+
+Integrações
+
+Auditoria
+
+Dashboard
+
+CONTROLE POR SETOR
+
+Permitir múltiplos setores.
+
+Filtrar:
+
+Chamados
+Conversas
+Relatórios
+APIs
+Dashboard
+CONTROLE POR RESPONSABILIDADE
+
+Permitir:
+
+Apenas meus chamados
+Minha equipe
+Meu setor
+Todos
+
+Aplicar globalmente.
+
+RESPOSTAS PRÉ-PRONTAS
+
+Criar módulo completo.
+
+Pesquisar.
+
+Editar.
+
+Duplicar.
+
+Versionar.
+
+Categorias.
+
+Variáveis dinâmicas.
+
+Substituição automática.
+
+AUDITORIA COMPLETA
+
+Registrar toda ação relevante.
+
+Não permitir alteração.
+
+Não permitir exclusão.
+
+Permitir filtros avançados.
+
+Permitir exportação.
+
+DASHBOARD GERENCIAL
+
+Implementar indicadores reais.
+
+Tempo médio de resposta.
+
+Tempo médio de resolução.
+
+Reaberturas.
+
+Transferências.
+
+Volume por setor.
+
+Volume por atendente.
+
+Performance operacional.
+
+SEGURANÇA
+
+Implementar:
+
+Validação backend.
+
+Validação frontend.
+
+Proteção XSS.
+
+Proteção SQL Injection.
+
+Proteção CSRF.
+
+Rate Limit.
+
+Logs de segurança.
+
+Monitoramento.
+
+TESTES OBRIGATÓRIOS
+
+Executar:
+
+Testes unitários
+Testes de integração
+Testes de regressão
+Testes de permissão
+Testes de auditoria
+Testes de histórico
+Testes de reabertura
+Testes de inatividade
+Testes de API
+REGRA FINAL DE ENTREGA
+
+Se durante a análise for identificado que a arquitetura atual impede a implementação correta das melhorias, você está autorizado a:
+
+Refatorar.
+Reestruturar.
+Corrigir.
+Substituir componentes problemáticos.
+
+Desde que:
+
+✅ Nenhum dado seja perdido.
+
+✅ Nenhuma integração essencial seja quebrada.
+
+✅ O sistema continue funcionando.
+
+✅ As melhorias sejam totalmente implementadas.
+
+✅ O resultado final seja mais estável, mais seguro e mais escalável do que a versão atual.
+
+A implementação só será considerada concluída quando todas as funcionalidades estiverem operacionais em ambiente real, persistindo corretamente no banco de dados, auditadas, testadas e integradas ao sistema.

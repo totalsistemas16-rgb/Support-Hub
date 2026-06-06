@@ -1,2 +1,2 @@
-- [Helpdesk TI stack](helpdesk-stack.md) — SQLite (not PostgreSQL), Baileys WhatsApp, Wouter, pptxgenjs; key quirks for this project.
-- [Helpdesk artifact registration](helpdesk-artifact.md) — helpdesk frontend dir exists but is NOT a registered Replit artifact (id was path-style, not UUID); must start with `PORT=21622 BASE_PATH=/ pnpm --filter @workspace/helpdesk run dev`.
+- [Security & Audit wiring](security-audit.md) — helmet+rate-limit in app.ts; addAuditLog now called from all route mutations (auth, users, tickets, settings)
+- [Dashboard metrics](dashboard-metrics.md) — avgFirstResponseHours, totalReopened, totalTransfers added; requires first_response_at/reopen_count cols on tickets (migrated)

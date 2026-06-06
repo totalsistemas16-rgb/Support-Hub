@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "../lib/database";
+import { db, addAuditLog } from "../lib/database";
 import { sendMessage, notifyStatusChange, setConvMode, getConvMode } from "../lib/whatsapp";
 import { parseAuthHeader } from "../lib/auth";
 
@@ -7,7 +7,10 @@ const router = Router();
 
 // ─── List tickets ─────────────────────────────────────────────────────────────
 router.get("/tickets", (req, res) => {
-  const { status, branchId, departmentId, assignedTo, search, page = "1", limit = "20" } = req.query as Record<string, string>;
+  const {
+    status, branchId, departmentId, categoryId, assignedTo,
+    search, page = "1", limit = "20"
+  } = req.query as Record<string, string>;
 
   const pageNum = Math.max(1, parseInt(page));
   const limitNum = Math.min(100, Math.max(1, parseInt(limit)));
@@ -19,6 +22,7 @@ router.get("/tickets", (req, res) => {
   if (status) { where += " AND t.status = ?"; params.push(status); }
   if (branchId) { where += " AND t.branch_id = ?"; params.push(parseInt(branchId)); }
   if (departmentId) { where += " AND t.department_id = ?"; params.push(parseInt(departmentId)); }
+  if (categoryId) { where += " AND t.category_id = ?"; params.push(parseInt(categoryId)); }
   if (assignedTo) { where += " AND t.assigned_to = ?"; params.push(parseInt(assignedTo)); }
   if (search) {
     where += " AND (t.ticket_number LIKE ? OR t.client_name LIKE ? OR t.whatsapp_phone LIKE ? OR t.description LIKE ?)";
@@ -73,6 +77,7 @@ router.patch("/tickets/:id/status", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id);
   const { status, note } = req.body;
   const user = parseAuthHeader(req.headers.authorization);
+  const ip = req.ip ?? req.socket.remoteAddress ?? null;
 
   const allowed = ["open", "in_progress", "resolved", "closed"];
   if (!allowed.includes(status)) { res.status(400).json({ error: "Status inválido" }); return; }
@@ -80,10 +85,18 @@ router.patch("/tickets/:id/status", async (req, res): Promise<void> => {
   const ticket = db.prepare("SELECT * FROM tickets WHERE id = ?").get(id) as any;
   if (!ticket) { res.status(404).json({ error: "Chamado não encontrado" }); return; }
 
-  db.prepare("UPDATE tickets SET status = ?, updated_at = datetime('now') WHERE id = ?").run(status, id);
-
+  const previousStatus = ticket.status;
   const statusLabels: Record<string, string> = { open: "Aberto", in_progress: "Em atendimento", resolved: "Resolvido", closed: "Fechado" };
   const actor = user?.name ?? "Admin";
+
+  // Track reopen: if going from resolved/closed → open or in_progress
+  const isReopen = (previousStatus === "resolved" || previousStatus === "closed") && (status === "open" || status === "in_progress");
+  if (isReopen) {
+    db.prepare("UPDATE tickets SET reopen_count = reopen_count + 1, status = ?, updated_at = datetime('now') WHERE id = ?").run(status, id);
+  } else {
+    db.prepare("UPDATE tickets SET status = ?, updated_at = datetime('now') WHERE id = ?").run(status, id);
+  }
+
   db.prepare("INSERT INTO activity_log (ticket_id, action, detail) VALUES (?, 'status_changed', ?)").run(
     id, `${actor} alterou para: ${statusLabels[status] ?? status}`
   );
@@ -92,7 +105,14 @@ router.patch("/tickets/:id/status", async (req, res): Promise<void> => {
     db.prepare("INSERT INTO messages (ticket_id, direction, type, content, sender_name) VALUES (?, 'internal', 'note', ?, ?)").run(id, note, actor);
   }
 
-  await notifyStatusChange(id, status, ticket.status, actor);
+  addAuditLog({
+    userId: user?.userId, userName: actor, action: "ticket_status_changed",
+    entity: "ticket", entityId: id,
+    detail: `Chamado #${ticket.ticket_number}: ${statusLabels[previousStatus] ?? previousStatus} → ${statusLabels[status] ?? status}${isReopen ? " (reabertura)" : ""}`,
+    ip,
+  });
+
+  await notifyStatusChange(id, status, previousStatus, actor);
 
   const updated = db.prepare(
     `SELECT t.*, b.name as branch_name, d.name as department_name, c.name as category_name
@@ -111,6 +131,7 @@ router.post("/tickets/:id/assign", (req, res): void => {
   const id = parseInt(req.params.id);
   const { userId } = req.body;
   const actor = parseAuthHeader(req.headers.authorization);
+  const ip = req.ip ?? req.socket.remoteAddress ?? null;
 
   const ticket = db.prepare("SELECT * FROM tickets WHERE id = ?").get(id) as any;
   if (!ticket) { res.status(404).json({ error: "Chamado não encontrado" }); return; }
@@ -118,16 +139,19 @@ router.post("/tickets/:id/assign", (req, res): void => {
   if (!userId || userId === null) {
     db.prepare("UPDATE tickets SET assigned_to = NULL, assignee_name = NULL, updated_at = datetime('now') WHERE id = ?").run(id);
     db.prepare("INSERT INTO activity_log (ticket_id, action, detail) VALUES (?, 'assigned', ?)").run(id, `${actor?.name ?? "Admin"} removeu a atribuição`);
+    addAuditLog({ userId: actor?.userId, userName: actor?.name, action: "ticket_unassigned", entity: "ticket", entityId: id, detail: `Chamado #${ticket.ticket_number}: atribuição removida`, ip });
     res.json({ success: true, assigneeName: null }); return;
   }
 
-  const user = db.prepare("SELECT * FROM users WHERE id = ? AND active = 1").get(parseInt(userId)) as any;
-  if (!user) { res.status(404).json({ error: "Usuário não encontrado" }); return; }
+  const targetUser = db.prepare("SELECT * FROM users WHERE id = ? AND active = 1").get(parseInt(userId)) as any;
+  if (!targetUser) { res.status(404).json({ error: "Usuário não encontrado" }); return; }
 
-  db.prepare("UPDATE tickets SET assigned_to = ?, assignee_name = ?, updated_at = datetime('now') WHERE id = ?").run(user.id, user.name, id);
-  db.prepare("INSERT INTO activity_log (ticket_id, action, detail) VALUES (?, 'assigned', ?)").run(id, `Chamado atribuído a ${user.name} por ${actor?.name ?? "Admin"}`);
+  db.prepare("UPDATE tickets SET assigned_to = ?, assignee_name = ?, updated_at = datetime('now') WHERE id = ?").run(targetUser.id, targetUser.name, id);
+  db.prepare("INSERT INTO activity_log (ticket_id, action, detail) VALUES (?, 'assigned', ?)").run(id, `Chamado atribuído a ${targetUser.name} por ${actor?.name ?? "Admin"}`);
 
-  res.json({ success: true, assigneeName: user.name });
+  addAuditLog({ userId: actor?.userId, userName: actor?.name, action: "ticket_assigned", entity: "ticket", entityId: id, detail: `Chamado #${ticket.ticket_number} atribuído a ${targetUser.name}`, ip });
+
+  res.json({ success: true, assigneeName: targetUser.name });
 });
 
 // ─── Reply to ticket ───────────────────────────────────────────────────────────
@@ -136,6 +160,7 @@ router.post("/tickets/:id/reply", async (req, res): Promise<void> => {
   const { message } = req.body;
   const user = parseAuthHeader(req.headers.authorization);
   const senderName = user?.name ?? "Admin TI";
+  const ip = req.ip ?? req.socket.remoteAddress ?? null;
 
   if (!message?.trim()) { res.status(400).json({ error: "Mensagem não pode ser vazia" }); return; }
 
@@ -149,6 +174,7 @@ router.post("/tickets/:id/reply", async (req, res): Promise<void> => {
     db.prepare("INSERT INTO messages (ticket_id, direction, type, content, sender_name) VALUES (?, 'internal', 'note', ?, 'Sistema')").run(id, `⚙️ Modo HUMANO ativado — bot pausado. ${senderName} assumiu o chamado.`);
     db.prepare("UPDATE tickets SET updated_at = datetime('now') WHERE id = ?").run(id);
     db.prepare("INSERT INTO activity_log (ticket_id, action, detail) VALUES (?, 'status_changed', ?)").run(id, `${senderName} assumiu o chamado (/assumir)`);
+    addAuditLog({ userId: user?.userId, userName: senderName, action: "ticket_assumed", entity: "ticket", entityId: id, detail: `Chamado #${ticket.ticket_number} assumido por ${senderName}`, ip });
     res.json({ success: true, message: "Modo humano ativado." }); return;
   }
 
@@ -168,7 +194,11 @@ router.post("/tickets/:id/reply", async (req, res): Promise<void> => {
     res.json({ success: true, message: "Modo fornecedor ativado." }); return;
   }
 
-  // Assinatura automática — nome do analista antes da mensagem
+  // Registrar primeira resposta do atendente (se ainda não registrada)
+  if (!ticket.first_response_at) {
+    db.prepare("UPDATE tickets SET first_response_at = datetime('now') WHERE id = ?").run(id);
+  }
+
   const whatsappMsg = `👤 *${senderName}* — ${message}`;
 
   db.prepare("INSERT INTO messages (ticket_id, direction, type, content, sender_name) VALUES (?, 'outbound', 'text', ?, ?)").run(id, whatsappMsg, senderName);
@@ -176,6 +206,8 @@ router.post("/tickets/:id/reply", async (req, res): Promise<void> => {
 
   const sent = await sendMessage(ticket.whatsapp_phone, whatsappMsg);
   db.prepare("INSERT INTO activity_log (ticket_id, action, detail) VALUES (?, 'reply', ?)").run(id, sent ? `Resposta enviada por ${senderName}` : `Mensagem salva (WhatsApp offline) — ${senderName}`);
+
+  addAuditLog({ userId: user?.userId, userName: senderName, action: "ticket_replied", entity: "ticket", entityId: id, detail: `Chamado #${ticket.ticket_number}: resposta enviada`, ip });
 
   res.json({ success: true, message: sent ? "Mensagem enviada" : "Mensagem salva (WhatsApp offline)" });
 });
@@ -186,6 +218,7 @@ router.post("/tickets/:id/notes", (req, res): void => {
   const { content } = req.body;
   const user = parseAuthHeader(req.headers.authorization);
   const senderName = user?.name ?? "Admin";
+  const ip = req.ip ?? req.socket.remoteAddress ?? null;
 
   if (!content?.trim()) { res.status(400).json({ error: "Conteúdo não pode ser vazio" }); return; }
 
@@ -195,6 +228,8 @@ router.post("/tickets/:id/notes", (req, res): void => {
   const result = db.prepare("INSERT INTO messages (ticket_id, direction, type, content, sender_name) VALUES (?, 'internal', 'note', ?, ?)").run(id, content, senderName);
   db.prepare("UPDATE tickets SET updated_at = datetime('now') WHERE id = ?").run(id);
   db.prepare("INSERT INTO activity_log (ticket_id, action, detail) VALUES (?, 'note_added', ?)").run(id, `Nota interna por ${senderName}`);
+
+  addAuditLog({ userId: user?.userId, userName: senderName, action: "ticket_note_added", entity: "ticket", entityId: id, detail: `Chamado #${ticket.ticket_number}: nota interna adicionada`, ip });
 
   const note = db.prepare("SELECT * FROM messages WHERE id = ?").get(result.lastInsertRowid) as any;
   res.status(201).json(mapMessage(note));
@@ -217,6 +252,8 @@ function mapTicket(t: any) {
     status: t.status,
     assignedTo: t.assigned_to ?? null,
     assigneeName: t.assignee_name ?? null,
+    reopenCount: t.reopen_count ?? 0,
+    firstResponseAt: t.first_response_at ?? null,
     createdAt: t.created_at,
     updatedAt: t.updated_at,
     lastMessageAt: t.last_message_at ?? null,

@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, Plus, Pencil, Trash2, MessageCircleCode, Search } from "lucide-react";
+import { Loader2, Plus, Pencil, Trash2, Copy, MessageCircleCode, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -98,6 +98,16 @@ export default function CannedResponses() {
     }
   };
 
+  const handleDuplicate = async (r: CannedResponse) => {
+    try {
+      await API.duplicateCannedResponse(r);
+      load();
+      toast({ title: "Resposta duplicada", description: `"Cópia de ${r.title}" criada.` });
+    } catch (err: any) {
+      toast({ title: "Erro ao duplicar", description: err.message, variant: "destructive" });
+    }
+  };
+
   const insertVariable = (v: string) => {
     setForm(f => ({ ...f, content: f.content + v }));
   };
@@ -172,10 +182,13 @@ export default function CannedResponses() {
                         <p className="text-sm text-muted-foreground whitespace-pre-wrap line-clamp-3">{r.content}</p>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(r)}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Editar" onClick={() => openEdit(r)}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDelete(r)}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" title="Duplicar" onClick={() => handleDuplicate(r)}>
+                          <Copy className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" title="Excluir" onClick={() => handleDelete(r)}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>

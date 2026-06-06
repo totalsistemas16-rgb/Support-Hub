@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { db } from "../lib/database";
+import { db, addAuditLog } from "../lib/database";
 import { hashPassword } from "../lib/crypto";
+import { parseAuthHeader } from "../lib/auth";
 
 const router = Router();
 
@@ -30,6 +31,8 @@ router.get("/users", (_req, res) => {
 
 router.post("/users", (req, res): void => {
   const { name, role, password } = req.body;
+  const actor = parseAuthHeader(req.headers.authorization);
+  const ip = req.ip ?? req.socket.remoteAddress ?? null;
 
   if (!name?.trim() || !password?.trim()) {
     res.status(400).json({ error: "Nome e senha são obrigatórios" }); return;
@@ -48,6 +51,8 @@ router.post("/users", (req, res): void => {
     "INSERT INTO users (name, role, password_hash) VALUES (?, ?, ?)"
   ).run(name.trim(), userRole, hash);
 
+  addAuditLog({ userId: actor?.userId, userName: actor?.name, action: "user_created", entity: "user", entityId: result.lastInsertRowid as number, detail: `Usuário "${name.trim()}" criado com papel "${ROLE_LABELS[userRole] ?? userRole}"`, ip });
+
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(result.lastInsertRowid) as any;
   res.status(201).json(mapUser(user));
 });
@@ -55,31 +60,42 @@ router.post("/users", (req, res): void => {
 router.put("/users/:id", (req, res): void => {
   const id = parseInt(req.params.id);
   const { name, role, password, active } = req.body;
+  const actor = parseAuthHeader(req.headers.authorization);
+  const ip = req.ip ?? req.socket.remoteAddress ?? null;
 
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as any;
   if (!user) { res.status(404).json({ error: "Usuário não encontrado" }); return; }
+
+  const changes: string[] = [];
 
   if (name?.trim()) {
     const exists = db.prepare("SELECT id FROM users WHERE name = ? AND id != ?").get(name.trim(), id) as any;
     if (exists) { res.status(409).json({ error: "Já existe um usuário com esse nome" }); return; }
     db.prepare("UPDATE users SET name = ? WHERE id = ?").run(name.trim(), id);
-    // Update assignee_name in tickets if name changed
     db.prepare("UPDATE tickets SET assignee_name = ? WHERE assigned_to = ?").run(name.trim(), id);
+    changes.push(`nome: "${user.name}" → "${name.trim()}"`);
   }
 
   if (role) {
     const validRoles = ["admin", "manager", "supervisor", "technician", "attendant"];
     if (validRoles.includes(role)) {
       db.prepare("UPDATE users SET role = ? WHERE id = ?").run(role, id);
+      changes.push(`papel: "${ROLE_LABELS[user.role] ?? user.role}" → "${ROLE_LABELS[role] ?? role}"`);
     }
   }
 
   if (password?.trim()) {
     db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), id);
+    changes.push("senha alterada");
   }
 
   if (active !== undefined) {
     db.prepare("UPDATE users SET active = ? WHERE id = ?").run(active ? 1 : 0, id);
+    changes.push(active ? "reativado" : "bloqueado");
+  }
+
+  if (changes.length > 0) {
+    addAuditLog({ userId: actor?.userId, userName: actor?.name, action: "user_updated", entity: "user", entityId: id, detail: `Usuário "${user.name}" atualizado: ${changes.join("; ")}`, ip });
   }
 
   const updated = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as any;
@@ -88,11 +104,16 @@ router.put("/users/:id", (req, res): void => {
 
 router.delete("/users/:id", (req, res): void => {
   const id = parseInt(req.params.id);
+  const actor = parseAuthHeader(req.headers.authorization);
+  const ip = req.ip ?? req.socket.remoteAddress ?? null;
+
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as any;
   if (!user) { res.status(404).json({ error: "Usuário não encontrado" }); return; }
 
-  // Soft delete
   db.prepare("UPDATE users SET active = 0 WHERE id = ?").run(id);
+
+  addAuditLog({ userId: actor?.userId, userName: actor?.name, action: "user_deleted", entity: "user", entityId: id, detail: `Usuário "${user.name}" desativado`, ip });
+
   res.json({ success: true });
 });
 
