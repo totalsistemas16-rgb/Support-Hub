@@ -1,5 +1,9 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 import { API } from "@/lib/api";
+import { setAuthTokenGetter } from "@workspace/api-client-react";
+
+// Ensures all generated API hooks include the Bearer token automatically
+setAuthTokenGetter(() => localStorage.getItem("hd_token"));
 
 interface AuthUser {
   userId: number;

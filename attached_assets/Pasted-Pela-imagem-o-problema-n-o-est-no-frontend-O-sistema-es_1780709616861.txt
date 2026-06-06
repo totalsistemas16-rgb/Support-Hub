@@ -1,0 +1,183 @@
+Pela imagem, o problema não está no frontend. O sistema está gravando ou retornando o remetente como "Admin TI" em vez do usuário autenticado da sessão.
+
+O prompt para o Replit deve ser mais específico sobre isso:
+
+CORRIGIR URGENTEMENTE A IDENTIFICAÇÃO DO ATENDENTE NAS MENSAGENS
+
+PROBLEMA ATUAL
+
+O sistema continua enviando mensagens utilizando um nome fixo como:
+
+Admin
+Admin TI
+Suporte
+Sistema
+Atendente
+
+Mesmo quando existe um usuário autenticado diferente.
+
+EXEMPLO DO ERRO
+
+Usuário logado:
+Adriano Silva
+
+Mensagem exibida:
+👤 Admin TI: OK
+
+Resultado esperado:
+👤 Adriano Silva: OK
+
+OBJETIVO
+
+Toda mensagem enviada por um atendente deve utilizar obrigatoriamente o nome do usuário autenticado na sessão atual.
+
+NUNCA utilizar:
+
+Admin
+Admin TI
+Suporte
+Nome fixo
+Valor hardcoded
+Configuração global
+
+IMPLEMENTAÇÃO OBRIGATÓRIA
+
+Localizar todos os pontos onde mensagens são enviadas:
+
+Chat interno
+Chat com cliente
+WhatsApp
+Telegram
+Instagram
+Facebook
+APIs
+Websocket
+Eventos em tempo real
+
+Localizar qualquer código semelhante a:
+
+senderName = "Admin"
+senderName = "Admin TI"
+senderName = "Suporte"
+senderName = config.defaultAgent
+senderName = "Sistema"
+
+REMOVER essa lógica.
+
+Substituir por:
+
+Usuário autenticado da sessão.
+
+Exemplo:
+
+auth.user.name
+currentUser.name
+session.user.name
+req.user.name
+
+ou equivalente à arquitetura do projeto.
+
+BANCO DE DADOS
+
+Toda mensagem deve salvar:
+
+sender_user_id
+
+sender_name
+
+sender_type
+
+created_at
+
+sender_name deve ser preenchido com o nome do usuário autenticado.
+
+EXIBIÇÃO
+
+Ao renderizar mensagens:
+
+NÃO mostrar nome fixo.
+
+Utilizar sempre:
+
+message.sender_name
+
+Exemplo:
+
+👤 Adriano Silva: Estou verificando seu chamado.
+
+👤 João Santos: Chamado transferido para TI.
+
+👤 Maria Souza: Solicitação concluída.
+
+AUDITORIA
+
+Registrar:
+
+Usuário autenticado
+
+ID do usuário
+
+Nome utilizado
+
+Mensagem enviada
+
+Data e hora
+
+TESTES OBRIGATÓRIOS
+
+Criar usuário:
+Adriano Silva
+
+Enviar mensagem.
+
+Verificar se aparece:
+Adriano Silva
+
+Criar usuário:
+João Santos
+
+Enviar mensagem.
+
+Verificar se aparece:
+João Santos
+
+Criar usuário:
+Maria Souza
+
+Enviar mensagem.
+
+Verificar se aparece:
+Maria Souza
+
+Se qualquer mensagem continuar aparecendo como:
+
+Admin
+Admin TI
+Suporte
+Sistema
+
+a implementação deve ser considerada FALHA.
+
+ENTREGA
+
+Apresentar:
+
+Arquivos alterados.
+Onde o nome fixo foi encontrado.
+Onde foi substituído.
+Como o usuário autenticado está sendo obtido.
+Evidência de funcionamento.
+
+Pela sua captura, eu apostaria que existe algo parecido com:
+
+senderName: "Admin TI"
+
+ou
+
+const senderName = ticket.department || "Admin TI";
+
+ou ainda:
+
+displayName = agent?.name || "Admin TI";
+
+e o frontend está apenas exibindo o valor retornado pela API. O correto é a API retornar o nome do usuário logado (req.user.name, session.user.name, etc.) e gravar isso na mensagem.

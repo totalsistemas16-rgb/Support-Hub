@@ -159,7 +159,8 @@ router.post("/tickets/:id/reply", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id);
   const { message } = req.body;
   const user = parseAuthHeader(req.headers.authorization);
-  const senderName = user?.name ?? "Admin TI";
+  if (!user) { res.status(401).json({ error: "Não autenticado" }); return; }
+  const senderName = user.name;
   const ip = req.ip ?? req.socket.remoteAddress ?? null;
 
   if (!message?.trim()) { res.status(400).json({ error: "Mensagem não pode ser vazia" }); return; }
@@ -217,7 +218,8 @@ router.post("/tickets/:id/notes", (req, res): void => {
   const id = parseInt(req.params.id);
   const { content } = req.body;
   const user = parseAuthHeader(req.headers.authorization);
-  const senderName = user?.name ?? "Admin";
+  if (!user) { res.status(401).json({ error: "Não autenticado" }); return; }
+  const senderName = user.name;
   const ip = req.ip ?? req.socket.remoteAddress ?? null;
 
   if (!content?.trim()) { res.status(400).json({ error: "Conteúdo não pode ser vazio" }); return; }
